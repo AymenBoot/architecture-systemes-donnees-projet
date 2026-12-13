@@ -27,3 +27,4 @@ venv/
 *.parquet
 *.dump
 *.bak
+1_brut/archive_daily/ 

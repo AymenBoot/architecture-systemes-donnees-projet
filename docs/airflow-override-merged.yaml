@@ -1,0 +1,25 @@
+# Override pour l'Airflow local existant (Documents/airflow).
+# Copier ce fichier en docker-compose.override.yaml dans Documents/airflow
+# (sauvegarder l'ancien d'abord). Il garde le montage Tanger Med et
+# ajoute le projet meteo Bakkour en /opt/airflow/meteo.
+services:
+  airflow-worker:
+    environment:
+      PGHOST: host.docker.internal
+      METEO_PROJECT_ROOT: /opt/airflow/meteo
+      _PIP_ADDITIONAL_REQUIREMENTS: "psycopg2-binary requests PyYAML pandas numpy pyarrow duckdb"
+    volumes:
+      - C:/Users/Vymen/Documents/tanger-med-live-radar:/opt/airflow/project
+      - D:/bachelor/architicture/systemes-donnees-projet:/opt/airflow/meteo
+  airflow-scheduler:
+    environment:
+      METEO_PROJECT_ROOT: /opt/airflow/meteo
+    volumes:
+      - C:/Users/Vymen/Documents/tanger-med-live-radar:/opt/airflow/project
+      - D:/bachelor/architicture/systemes-donnees-projet:/opt/airflow/meteo
+  airflow-webserver:
+    environment:
+      METEO_PROJECT_ROOT: /opt/airflow/meteo
+    volumes:
+      - C:/Users/Vymen/Documents/tanger-med-live-radar:/opt/airflow/project
+      - D:/bachelor/architicture/systemes-donnees-projet:/opt/airflow/meteo

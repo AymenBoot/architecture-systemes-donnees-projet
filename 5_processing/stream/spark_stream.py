@@ -45,6 +45,9 @@ def main():
     ap.add_argument("--bootstrap",
                     default=os.environ.get("KAFKA_BOOTSTRAP", "localhost:9092"))
     ap.add_argument("--topic", default="meteo.measures")
+    ap.add_argument("--starting-offsets", default="latest",
+                    choices=["latest", "earliest"],
+                    help="earliest replays events already in the topic")
     ap.add_argument("--checkpoint",
                     default=str(ROOT / "5_processing" / "checkpoints"))
     args = ap.parse_args()
@@ -58,7 +61,7 @@ def main():
     raw = (spark.readStream.format("kafka")
            .option("kafka.bootstrap.servers", args.bootstrap)
            .option("subscribe", args.topic)
-           .option("startingOffsets", "latest")
+           .option("startingOffsets", args.starting_offsets)
            .load()
            .select(F.from_json(F.col("value").cast("string"), SCHEMA)
                    .alias("e")).select("e.*")

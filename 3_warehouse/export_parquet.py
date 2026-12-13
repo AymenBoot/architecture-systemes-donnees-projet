@@ -28,7 +28,8 @@ def main():
     print(f"parquet rows={len(df)} -> {out} ({out.stat().st_size} bytes)")
     try:
         import duckdb
-        n = duckdb.sql(f"SELECT COUNT(*) FROM '{out}'").fetchone()[0]
+        n = duckdb.sql(
+            f"SELECT COUNT(*) FROM '{out.as_posix()}'").fetchall()[0][0]
         print(f"duckdb count={n} match={n == len(df)}")
     except ImportError:
         print("duckdb not installed: count check skipped.")

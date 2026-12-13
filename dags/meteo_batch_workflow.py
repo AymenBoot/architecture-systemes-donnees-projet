@@ -24,17 +24,25 @@ PY = sys.executable
 def run_script(relpath, *extra):
     cmd = [PY, str(ROOT / relpath), *extra]
     print(" ".join(cmd))
-    subprocess.run(cmd, check=True, cwd=ROOT)
+    env = dict(os.environ)
+    if os.environ.get("METEO_PROJECT_ROOT"):
+        # Inside the Airflow container: PostgreSQL of this project is
+        # published on the host at 5434 (Tanger Med uses 5433).
+        env.setdefault("PGHOST", "host.docker.internal")
+        env["PGPORT"] = "5434"
+    subprocess.run(cmd, check=True, cwd=ROOT, env=env)
 
 
 def extract(ds=None, **_):
-    # One day of archive for all cities (raw layer, immutable files).
+    # One day of archive for all cities, in its own dated raw folder
+    # so the 12-month archive in 1_brut/archive is never overwritten.
     run_script("4_ingestion/scripts/collect_history.py",
-               "--start", ds, "--end", ds, "--overwrite")
+               "--start", ds, "--end", ds, "--overwrite",
+               "--out", str(ROOT / "1_brut" / "archive_daily" / ds))
 
 
-def validate(**_):
-    archive = ROOT / "1_brut" / "archive"
+def validate(ds=None, **_):
+    archive = ROOT / "1_brut" / "archive_daily" / ds
     files = list(archive.glob("*.json"))
     if not files:
         raise ValueError("no raw archive files - extract failed?")
