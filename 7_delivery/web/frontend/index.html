@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Veille Météo Maroc — Data Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{--bg:#f4f6f8;--panel:#fff;--ink:#17202b;--muted:#687482;--faint:#98a2ae;--line:#e3e8ee;--line2:#edf1f5;
+--accent:#2563eb;--accent-soft:#eaf1fe;--green:#0e9f6e;--amber:#d97706;--red:#dc2626;--sidebar:#111a26;--sidebar2:#1a2636;--radius:10px}
+*{box-sizing:border-box}html,body{margin:0}body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:13.5px;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,select{font:inherit}button{cursor:pointer}
+.shell{display:grid;grid-template-columns:228px minmax(0,1fr);min-height:100vh}
+/* ---------- Sidebar ---------- */
+.sidebar{background:linear-gradient(180deg,var(--sidebar),#0d141f);color:#c7d2df;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{display:flex;gap:10px;align-items:center;padding:16px 16px 14px;border-bottom:1px solid rgba(255,255,255,.07)}
+.mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#2563eb,#0ea5a4);display:grid;place-items:center;color:#fff;flex:none}
+.brand-name{color:#fff;font-weight:700;font-size:14px;line-height:1.2}.brand-sub{font-size:11px;color:#8496ab;margin-top:2px}
+.nav{padding:12px 10px;display:flex;flex-direction:column;gap:2px}
+.nav-label{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#64788f;padding:6px 8px 8px}
+.nav-item{white-space:nowrap;display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;color:#b8c6d6;padding:8px 9px;border-radius:8px;font-size:13px;font-weight:500}
+.nav-item svg{flex:none;opacity:.85}.nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav-item.on{background:rgba(37,99,235,.22);color:#fff;box-shadow:inset 2px 0 0 #3b82f6}
+.nav-item .tag{margin-left:auto;font-size:10px;font-family:"JetBrains Mono",monospace;color:#7d93ab;background:rgba(255,255,255,.06);padding:1px 6px;border-radius:99px}
+.nav-item.on .tag{color:#bfdbfe}
+.side-foot{margin-top:auto;padding:14px 16px;border-top:1px solid rgba(255,255,255,.07);font-size:11.5px;color:#8496ab;line-height:1.55}
+.side-foot .mono{font-family:"JetBrains Mono",monospace;font-size:11px;color:#a9bccd}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:6px;box-shadow:0 0 0 3px rgba(14,159,110,.18)}
+/* ---------- Main ---------- */
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{height:56px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 20px;position:sticky;top:0;z-index:500}
+.topbar h1{font-size:15px;font-weight:650;margin:0;white-space:nowrap}
+.crumb{color:var(--faint);font-size:12.5px;white-space:nowrap}.crumb b{color:var(--muted);font-weight:550}
+.topbar .spacer{flex:1}
+.status{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 11px;white-space:nowrap}
+select{background:#fff;border:1px solid #d5dde6;border-radius:8px;padding:7px 10px;font-size:13px;color:var(--ink);font-weight:550}
+.btn{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid #d5dde6;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:550;color:var(--ink)}
+.btn:hover{border-color:#b9c6d4;background:#f8fafc}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.primary:hover{background:#1d4ed8}
+.content{padding:16px 20px 28px;display:flex;flex-direction:column;gap:14px}
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toolbar .lbl{font-size:11px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin-right:2px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #d5dde6;background:#fff;color:var(--muted);border-radius:99px;padding:4.5px 11px;font-size:12.5px;font-weight:550}
+.chip i{width:7px;height:7px;border-radius:50%;background:#cbd5e1;display:inline-block}
+.chip.on{color:var(--ink);border-color:#b9c6d4;background:#f8fafc}
+.meta-line{margin-left:auto;font-size:12px;color:var(--faint);font-family:"JetBrains Mono",monospace;white-space:nowrap}
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px 12px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.kpi-top{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;font-weight:600}
+.kpi-ic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;flex:none}
+.kpi-value{font-size:27px;font-weight:700;letter-spacing:-.02em;line-height:1.15;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-value small{font-size:14px;font-weight:600;color:var(--muted)}
+.kpi-note{font-size:12px;color:var(--faint);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-note .up{color:var(--green);font-weight:650}.kpi-note .warn{color:var(--amber);font-weight:650}
+/* Panels */
+.grid-main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 1px 2px rgba(16,24,40,.04);overflow:hidden}
+.panel-head{display:flex;align-items:baseline;gap:10px;padding:13px 16px 4px}
+.panel-head h2{font-size:13.5px;font-weight:650;margin:0}
+.panel-head .hint{font-size:12px;color:var(--faint)}
+.panel-head .right{margin-left:auto;font-size:11.5px;color:var(--faint);font-family:"JetBrains Mono",monospace;white-space:nowrap}
+.panel-body{padding:8px 16px 14px}
+.chartbox{height:318px;position:relative}
+#map{height:318px;width:100%;background:#e8eef2}
+.leaflet-container{font:inherit}
+.rank{padding:6px 16px 12px}
+.rank-row{display:grid;grid-template-columns:14px 1fr auto;gap:8px;align-items:center;padding:5.5px 0;border-top:1px solid var(--line2);font-size:12.5px}
+.rank-row:first-child{border-top:0}.rank-row .bar{grid-column:2/4;height:4px;background:var(--line2);border-radius:99px;overflow:hidden}
+.rank-row .bar i{display:block;height:100%;border-radius:99px}
+.rank-v{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:650;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);background:#fbfcfd;white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid var(--line2);white-space:nowrap;color:#2b3644}
+tr:last-child td{border-bottom:0}tbody tr:hover td{background:#f8fafc}
+td.num,th.num{text-align:right;font-family:"JetBrains Mono",monospace;font-size:12px}
+.pill{display:inline-block;border-radius:99px;padding:1.5px 9px;font-size:11px;font-weight:650;text-transform:capitalize}
+.pill.jaune{background:#fef3c7;color:#92400e}.pill.orange{background:#ffedd5;color:#9a3412}.pill.rouge{background:#fee2e2;color:#991b1b}
+.small{color:var(--muted);font-size:12.5px;line-height:1.6}code{font-family:"JetBrains Mono",monospace;font-size:11.5px;background:#eef2f6;border-radius:5px;padding:1px 5px;color:#334155}
+.empty{padding:34px 20px;text-align:center;color:var(--muted)}
+.skel{height:92px;border-radius:var(--radius);background:linear-gradient(100deg,#e9edf2 40%,#f5f7fa 50%,#e9edf2 60%);background-size:200% 100%;animation:sh 1.3s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+/* Responsive */
+@media(max-width:1180px){.meta-line{display:none}
+ .shell{grid-template-columns:64px minmax(0,1fr)}
+ .brand{justify-content:center;padding:14px 8px}.brand-txt,.nav-label,.nav-item span,.nav-item .tag,.side-foot{display:none}
+ .nav-item{justify-content:center;padding:10px 0}
+}
+@media(max-width:860px){
+ .kpis{grid-template-columns:1fr 1fr}.grid-main{grid-template-columns:1fr}
+ .crumb,.status .src{display:none}.content{padding:14px}
+}
+@media(max-width:560px){.shell{grid-template-columns:1fr}.sidebar{display:none}.kpis{grid-template-columns:1fr}}
+</style>
+</head>
+<body><div id="root"></div>
+<script type="text/babel">
+const {useEffect,useRef,useState}=React;
+const COLORS=["#2563eb","#7c5cd6","#db2777","#ea7a1f","#0e9f6e","#ca8a04","#0891b2","#dc4a4a"];
+const fmt=(v,d=1)=>v==null||isNaN(v)?"—":Number(v).toLocaleString("fr-FR",{maximumFractionDigits:d,minimumFractionDigits:d});
+const int=v=>v==null?"—":Number(v).toLocaleString("fr-FR");
+const dt=v=>v?new Date(v).toLocaleString("fr-FR",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"—";
+const I={
+ gauge:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 15l4-6"/><path d="M4 15a8 8 0 1 1 16 0"/><path d="M2 19h20"/></svg>,
+ pin:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>,
+ filter:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/></svg>,
+ clock:<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>,
+ activity:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg>,
+ bell:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 9a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>,
+ heart:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>,
+ db:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>,
+ refresh:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>,
+ cloud:<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M17.5 18a4.5 4.5 0 0 0 .4-9A6 6 0 0 0 6.2 10 4 4 0 0 0 7 18h10.5z"/></svg>
+};
+
+function LineChart({series,cities,thresholds,unit,monthly}){
+  const ref=useRef(null),chart=useRef(null);
+  useEffect(()=>{
+    if(!ref.current)return;
+    const labels=[...new Set(series.map(r=>r.window_start))].sort();
+    const byKey={}; series.forEach(r=>byKey[r.ville+"|"+r.window_start]=Number(r.moyenne));
+    const datasets=cities.map((ville,i)=>({label:ville,borderColor:COLORS[i%8],backgroundColor:COLORS[i%8],
+      tension:.35,pointRadius:monthly?2.5:0,pointHoverRadius:4,borderWidth:2,spanGaps:true,
+      data:labels.map(t=>byKey[ville+"|"+t]??null)}));
+    Object.entries(thresholds||{}).forEach(([nom,val])=>datasets.push({
+      label:"Seuil "+nom+" · "+val+" "+unit,data:labels.map(()=>val),
+      borderColor:{jaune:"#d9a406",orange:"#ea7a1f",rouge:"#dc2626"}[nom],
+      borderDash:[5,5],pointRadius:0,borderWidth:1}));
+    if(chart.current)chart.current.destroy();
+    chart.current=new Chart(ref.current,{type:"line",
+      data:{labels:labels.map(t=>new Date(t).toLocaleString("fr-FR",monthly?{month:"short",year:"2-digit"}:{day:"2-digit",month:"short",hour:"2-digit"})),datasets},
+      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
+        plugins:{legend:{position:"bottom",labels:{color:"#687482",boxWidth:14,boxHeight:2,font:{size:11,family:"Inter"},padding:12}},
+          tooltip:{backgroundColor:"#17202b",titleFont:{size:12},bodyFont:{size:12},padding:10,cornerRadius:8}},
+        scales:{x:{ticks:{color:"#98a2ae",maxTicksLimit:9,font:{size:11}},grid:{display:false},border:{color:"#e3e8ee"}},
+                y:{ticks:{color:"#98a2ae",font:{size:11}},grid:{color:"#edf1f5"},border:{display:false},
+                   title:{display:true,text:"Moyenne ("+unit+")",color:"#98a2ae",font:{size:11}}}}}});
+    return ()=>{if(chart.current)chart.current.destroy();};
+  },[series,cities,thresholds,unit,monthly]);
+  return <div className="chartbox"><canvas ref={ref}></canvas></div>;
+}
+
+function CityMap({latest,citiesMeta,unit,cityColor}){
+  const ref=useRef(null),map=useRef(null),layer=useRef(null);
+  useEffect(()=>{
+    if(!ref.current||typeof L==="undefined")return;
+    if(!map.current){map.current=L.map(ref.current,{scrollWheelZoom:false,zoomSnap:.25}).fitBounds([[27.6,-10.6],[36.1,-0.9]],{padding:[6,6]});
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {attribution:"© OpenStreetMap contributors",maxZoom:12}).addTo(map.current);}
+    if(layer.current)layer.current.remove();
+    layer.current=L.layerGroup().addTo(map.current);
+    const vals=latest.map(r=>Number(r.moyenne)),min=Math.min(...vals),max=Math.max(...vals);
+    latest.forEach(r=>{const meta=citiesMeta.find(c=>c.nom===r.ville);if(!meta)return;
+      const ratio=max>min?(Number(r.moyenne)-min)/(max-min):.5;
+      L.circleMarker([meta.latitude,meta.longitude],{radius:6+ratio*7,color:"#fff",weight:1.6,
+        fillColor:cityColor[r.ville]||"#2563eb",fillOpacity:.88}).addTo(layer.current)
+        .bindTooltip("<b>"+r.ville+"</b> · "+fmt(r.moyenne)+" "+unit,{direction:"top",offset:[0,-6]})
+        .bindPopup("<b>"+r.ville+"</b><br/>"+fmt(r.moyenne,2)+" "+unit+"<br/>"+dt(r.window_start)+" UTC");});
+    setTimeout(()=>map.current&&map.current.invalidateSize(),60);
+  },[latest,citiesMeta,unit]);
+  return <div id="map" ref={ref}></div>;
+}
+
+function Kpi({icon,tint,label,value,unit,note}){
+  return <div className="kpi"><div className="kpi-top"><span className="kpi-ic" style={{background:tint[0],color:tint[1]}}>{icon}</span>{label}</div>
+    <div className="kpi-value">{value}{unit&&<small> {unit}</small>}</div><div className="kpi-note">{note}</div></div>;
+}
+
+function App(){
+  const [meta,setMeta]=useState(null),[variable,setVariable]=useState("temperature");
+  const [dash,setDash]=useState(null),[alerts,setAlerts]=useState([]),[health,setHealth]=useState(null);
+  const [history,setHistory]=useState(null),[tab,setTab]=useState(0),[sel,setSel]=useState(null),[err,setErr]=useState("");
+  useEffect(()=>{fetch("/api/meta").then(r=>r.json()).then(m=>{setMeta(m);setSel(m.cities.map(c=>c.nom));}).catch(e=>setErr(String(e)));},[]);
+  useEffect(()=>{if(!meta)return;
+    fetch("/api/dashboard?variable="+variable).then(r=>r.json()).then(setDash).catch(e=>setErr(String(e)));
+    fetch("/api/history?variable="+variable).then(r=>r.json()).then(setHistory).catch(()=>{});
+  },[meta,variable]);
+  useEffect(()=>{fetch("/api/alerts").then(r=>r.json()).then(d=>setAlerts(d.alertes||[])).catch(()=>{});
+    fetch("/api/health").then(r=>r.json()).then(setHealth).catch(()=>{});},[]);
+
+  const nav=[["Veille temps réel","K1",I.activity],["Alertes MongoDB","K2–K3",I.bell],
+             ["Santé pipeline","K4–K6",I.heart],["Historique 12 mois","Lake",I.db]];
+  const shell=(body,source)=>(
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="brand"><span className="mark">{I.cloud}</span>
+          <span className="brand-txt"><span className="brand-name">Veille Météo Maroc</span>
+          <span className="brand-sub" style={{display:"block"}}>Data Platform · IDBI</span></span></div>
+        <nav className="nav"><div className="nav-label">Supervision</div>
+          {nav.map((n,i)=><button key={n[0]} className={"nav-item"+(tab===i?" on":"")} onClick={()=>setTab(i)} title={n[0]}>
+            {n[2]}<span>{n[0]}</span><span className="tag">{n[1]}</span></button>)}
+        </nav>
+        <div className="side-foot">
+          <div><span className="dot"></span>Pipeline opérationnel</div>
+          <div className="mono" style={{marginTop:6}}>Kafka → Spark Streaming<br/>PostgreSQL mart · MongoDB rs0<br/>Parquet / DuckDB</div>
+          <div style={{marginTop:8}}>Lecture seule · mart_reader<br/>(analyst_demo)</div>
+        </div>
+      </aside>
+      <div className="main">
+        <header className="topbar">
+          <h1>{nav[tab][0]}</h1><span className="crumb">Projet Bakkour / <b>{nav[tab][1]}</b></span>
+          <span className="spacer"></span>
+          {source&&<span className="status"><span className="dot" style={{margin:0}}></span><span className="src">{source}</span></span>}
+          {meta&&<select value={variable} onChange={e=>setVariable(e.target.value)} aria-label="Variable">
+            {Object.entries(meta.variables).map(([v,m])=><option key={v} value={v}>{v} ({m.unit})</option>)}</select>}
+          <button className="btn" onClick={()=>window.location.reload()}>{I.refresh} Rafraîchir</button>
+        </header>
+        <div className="content">{body}</div>
+      </div>
+    </div>);
+
+  if(err)return shell(<div className="panel empty"><h2 style={{margin:"0 0 8px",fontSize:15}}>Dashboard indisponible</h2>
+    <p className="small">{err}<br/>Vérifier que PostgreSQL tourne : <code>docker compose up -d</code>, puis recharger.</p>
+    <button className="btn primary" onClick={()=>window.location.reload()}>Réessayer</button></div>);
+  if(!meta||!dash||!sel)return shell(<React.Fragment>
+    <div className="kpis">{[1,2,3,4].map(i=><div key={i} className="skel"></div>)}</div>
+    <div className="panel empty">Connexion à PostgreSQL mart / DuckDB…</div></React.Fragment>);
+
+  const unit=dash.unit,k=dash.kpi;
+  const cityColor={}; meta.cities.forEach((c,i)=>cityColor[c.nom]=COLORS[i%8]);
+  const series=dash.series.filter(r=>sel.includes(r.ville));
+  const latest=dash.latest.filter(r=>sel.includes(r.ville));
+  const shownAlerts=alerts.filter(a=>sel.includes(a.ville));
+  const histRows=(history?.rows||[]).filter(r=>sel.includes(r.ville))
+    .map(r=>({ville:r.ville,window_start:r.mois,moyenne:r.moyenne}));
+  const ranked=[...latest].sort((a,b)=>b.moyenne-a.moyenne);
+  const rMax=ranked.length?Number(ranked[0].moyenne):1, rMin=ranked.length?Number(ranked[ranked.length-1].moyenne):0;
+
+  const body=<React.Fragment>
+    <div className="toolbar"><span className="lbl">Villes</span>
+      {meta.cities.map(c=><button key={c.code} className={"chip"+(sel.includes(c.nom)?" on":"")}
+        onClick={()=>setSel(sel.includes(c.nom)?sel.filter(x=>x!==c.nom):[...sel,c.nom])}>
+        <i style={sel.includes(c.nom)?{background:cityColor[c.nom]}:{}}></i>{c.nom}</button>)}
+      <span className="meta-line">{dt(dash.window.from)} → {dt(dash.window.to)} UTC</span>
+    </div>
+
+    <section className="kpis">
+      <Kpi icon={I.gauge} tint={["#eaf1fe","#2563eb"]} label={"Moyenne actuelle · "+variable}
+        value={fmt(k.mean_now)} unit={unit} note="Dernière heure · sélection"/>
+      <Kpi icon={I.pin} tint={["#e6f6f1","#0e9f6e"]} label="Ville la plus élevée"
+        value={k.top_city||"—"} note={<span><span className="up">{fmt(k.top_value)} {unit}</span> à la dernière heure</span>}/>
+      <Kpi icon={I.filter} tint={["#fdf0e3","#d97706"]} label="Taux de rejet · K4"
+        value={fmt(k.rejection_rate_pct,2)} unit="%" note={int(k.nb_rejetees)+" / "+int(k.nb_lues)+" messages"}/>
+      <Kpi icon={I.clock} tint={["#f0eafd","#7c5cd6"]} label="Latence dernier lot · K5"
+        value={k.latency_last_batch_s==null?"—":fmt(k.latency_last_batch_s,2)} unit={k.latency_last_batch_s==null?"":"s"}
+        note={<span>Cible ≤ 30 s · <span className="warn">replay inclus</span></span>}/>
+    </section>
+
+    {tab===0&&(!dash.series.length
+      ?<div className="panel empty">Aucune donnée pour « {variable} ». Source : {dash.source}<br/>
+        <span className="small">Lancer le pipeline batch puis load_postgres, ou vérifier <code>docker compose up -d</code>.</span></div>
+      :<React.Fragment>
+        <section className="grid-main">
+          <div className="panel">
+            <div className="panel-head"><h2>Évolution horaire — 24 h glissantes</h2>
+              <span className="hint">moyenne par ville</span>
+              <span className="right">K1 · mart.v_meteo_24h</span></div>
+            <div className="panel-body"><LineChart series={series} cities={sel} thresholds={dash.thresholds} unit={unit}/></div>
+          </div>
+          <div className="panel">
+            <div className="panel-head"><h2>Carte des 8 villes</h2><span className="hint">dernière heure</span>
+              <span className="right">{unit}</span></div>
+            <CityMap latest={latest} citiesMeta={meta.cities} unit={unit} cityColor={cityColor}/>
+            <div className="rank">{ranked.map(r=><div className="rank-row" key={r.ville}>
+              <i style={{width:8,height:8,borderRadius:"50%",background:cityColor[r.ville],display:"inline-block"}}></i>
+              <span>{r.ville}</span><span className="rank-v">{fmt(r.moyenne)} {unit}</span>
+              <span className="bar"><i style={{width:(rMax>rMin?12+88*(Number(r.moyenne)-rMin)/(rMax-rMin):60)+"%",background:cityColor[r.ville]}}></i></span>
+            </div>)}</div>
+          </div>
+        </section>
+        <section className="panel">
+          <div className="panel-head"><h2>Instantané — dernière heure par ville</h2>
+            <span className="hint">moyenne, min, max et volume de mesures</span>
+            <span className="right">Spark · {dt(k.last_spark_at)} UTC</span></div>
+          <div style={{overflowX:"auto"}}><table>
+            <thead><tr><th>Ville</th><th>Heure (UTC)</th><th className="num">Moyenne</th><th className="num">Min</th><th className="num">Max</th><th className="num">Mesures</th></tr></thead>
+            <tbody>{ranked.map(r=><tr key={r.ville}>
+              <td><i style={{width:8,height:8,borderRadius:"50%",background:cityColor[r.ville],display:"inline-block",marginRight:8}}></i>{r.ville}</td>
+              <td>{dt(r.window_start)}</td><td className="num">{fmt(r.moyenne,2)} {unit}</td>
+              <td className="num">{fmt(r.val_min,2)}</td><td className="num">{fmt(r.val_max,2)}</td>
+              <td className="num">{int(r.nb_mesures)}</td></tr>)}</tbody></table></div>
+        </section>
+      </React.Fragment>)}
+
+    {tab===1&&<section className="panel">
+      <div className="panel-head"><h2>Alertes récentes — seuil dépassé</h2>
+        <span className="hint">{shownAlerts.length} alertes · villes sélectionnées</span>
+        <span className="right">K2–K3 · MongoDB rs0</span></div>
+      <div className="panel-body" style={{paddingBottom:4}}>
+        <p className="small" style={{margin:0}}>Collections <code>stations_meta</code> et <code>alertes_log</code> · requêtes Q1–Q5 dans <code>3_distribution/queries_mongo.py</code>.</p></div>
+      <div style={{overflowX:"auto",maxHeight:560,overflowY:"auto"}}><table>
+        <thead><tr><th>Ville</th><th>Station</th><th>Variable</th><th>Niveau</th><th className="num">Valeur</th><th>Déclenchée à (UTC)</th></tr></thead>
+        <tbody>{shownAlerts.slice(0,150).map((a,i)=><tr key={i}><td>{a.ville}</td><td>{a.station_id}</td><td>{a.variable}</td>
+          <td><span className={"pill "+a.niveau}>{a.niveau}</span></td>
+          <td className="num">{fmt(a.valeur,2)} {a.unite||""}</td><td>{dt(a.declenchee_a)}</td></tr>)}</tbody></table></div>
+      {!shownAlerts.length&&<div className="empty">Aucune alerte pour les villes sélectionnées.</div>}
+    </section>}
+
+    {tab===2&&<React.Fragment>
+      <section className="kpis">
+        <Kpi icon={I.activity} tint={["#eaf1fe","#2563eb"]} label="Messages lus" value={int(health?.sante?.nb_lues)} note="Depuis le début du pipeline"/>
+        <Kpi icon={I.filter} tint={["#fdf0e3","#d97706"]} label="Messages rejetés" value={int(health?.sante?.nb_rejetees)} note="Validation qualité · K4"/>
+        <Kpi icon={I.clock} tint={["#f0eafd","#7c5cd6"]} label="Latence moyenne Spark"
+          value={health?.sante?.latence_moy_s==null?"—":fmt(health.sante.latence_moy_s,2)} unit={health?.sante?.latence_moy_s==null?"":"s"}
+          note="Émission → dashboard · K5"/>
+        <Kpi icon={I.refresh} tint={["#e6f6f1","#0e9f6e"]} label="Dernière mise à jour"
+          value={dt(health?.sante?.derniere_maj)} note="Fraîcheur des données · K6"/>
+      </section>
+      <section className="panel">
+        <div className="panel-head"><h2>Lots Spark Structured Streaming</h2>
+          <span className="hint">métriques par micro-batch</span><span className="right">mart.pipeline_metrics</span></div>
+        {health?.metrics?.length
+          ?<div style={{overflowX:"auto"}}><table>
+            <thead><tr><th>Query</th><th className="num">Batch</th><th>Traité à (UTC)</th><th className="num">Lues</th><th className="num">Valides</th><th className="num">Rejetées</th><th className="num">Latence moy. (s)</th></tr></thead>
+            <tbody>{health.metrics.map((m,i)=><tr key={i}><td>{m.query_name}</td><td className="num">{m.batch_id}</td>
+              <td>{dt(m.processed_at)}</td><td className="num">{int(m.nb_lues)}</td><td className="num">{int(m.nb_valides)}</td>
+              <td className="num">{int(m.nb_rejetees)}</td><td className="num">{fmt(m.latence_moy_s,2)}</td></tr>)}</tbody></table></div>
+          :<div className="empty">Aucun lot Spark enregistré.</div>}
+      </section>
+    </React.Fragment>}
+
+    {tab===3&&<section className="panel">
+      <div className="panel-head"><h2>Historique 12 mois — moyenne mensuelle</h2>
+        <span className="hint">{variable} ({unit}) par ville</span>
+        <span className="right">DuckDB · fact_mesure.parquet</span></div>
+      <div className="panel-body">
+        {history?.error?<div className="empty">{history.error}</div>
+          :<LineChart series={histRows} cities={sel} thresholds={history?.thresholds||{}} unit={unit} monthly/>}
+        <p className="small" style={{margin:"8px 0 0"}}>Source : <code>3_warehouse/lake/fact_mesure.parquet</code> relu par DuckDB côté API.</p>
+      </div>
+    </section>}
+  </React.Fragment>;
+  return shell(body,dash.source);
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body></html>
