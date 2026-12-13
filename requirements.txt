@@ -1,0 +1,10 @@
+requests
+PyYAML
+pandas
+pyarrow
+duckdb
+psycopg2-binary
+pymongo
+kafka-python
+pyspark
+streamlit

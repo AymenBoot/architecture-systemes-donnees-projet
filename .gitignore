@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+# Données lourdes : garder seulement les petits échantillons dans Git
+1_brut/*
+!1_brut/.gitkeep
+2_nettoye/*
+!2_nettoye/.gitkeep
+*.dump
+*.bak

@@ -1,0 +1,9 @@
+cities:
+  - {code: TNG, nom: Tanger, region: "Tanger-Tétouan-Al Hoceïma", latitude: 35.76, longitude: -5.83}
+  - {code: TET, nom: Tétouan, region: "Tanger-Tétouan-Al Hoceïma", latitude: 35.58, longitude: -5.37}
+  - {code: RBA, nom: Rabat, region: "Rabat-Salé-Kénitra", latitude: 34.02, longitude: -6.84}
+  - {code: CAS, nom: Casablanca, region: "Casablanca-Settat", latitude: 33.57, longitude: -7.59}
+  - {code: FES, nom: Fès, region: "Fès-Meknès", latitude: 34.03, longitude: -5.00}
+  - {code: RAK, nom: Marrakech, region: "Marrakech-Safi", latitude: 31.63, longitude: -7.98}
+  - {code: AGA, nom: Agadir, region: "Souss-Massa", latitude: 30.43, longitude: -9.60}
+  - {code: OUJ, nom: Oujda, region: "Oriental", latitude: 34.69, longitude: -1.91}
