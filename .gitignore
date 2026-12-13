@@ -4,10 +4,26 @@ __pycache__/
 .venv/
 venv/
 .ipynb_checkpoints/
-# Données lourdes : garder seulement les petits échantillons dans Git
-1_brut/*
+# Donnees generees / lourdes : jamais dans Git (petits echantillons seulement)
+1_brut/archive/
+1_brut/*.csv
+1_brut/*.csv.gz
+1_brut/*.json
 !1_brut/.gitkeep
-2_nettoye/*
-!2_nettoye/.gitkeep
+2_propre/*
+!2_propre/.gitkeep
+4_ingestion/1_raw/*
+4_ingestion/2_staging/*
+4_ingestion/3_rejected/*
+4_ingestion/4_curated/*
+4_ingestion/logs/*
+4_ingestion/checkpoints/*
+!4_ingestion/*/.gitkeep
+5_processing/checkpoints/*
+5_processing/stream_output/*
+!5_processing/*/.gitkeep
+3_warehouse/lake/*
+!3_warehouse/lake/.gitkeep
+*.parquet
 *.dump
 *.bak

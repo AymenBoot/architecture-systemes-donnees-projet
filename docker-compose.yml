@@ -10,7 +10,7 @@ services:
       - "${POSTGRES_PORT:-5434}:5432"
     volumes:
       - bakkour_pgdata:/var/lib/postgresql/data
-      - ./3_scripts/sql:/docker-entrypoint-initdb.d:ro
+      - ./3_warehouse/sql:/docker-entrypoint-initdb.d:ro
 
   mongo1:
     image: mongo:7

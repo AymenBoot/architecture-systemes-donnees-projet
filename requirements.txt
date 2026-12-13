@@ -1,6 +1,7 @@
 requests
 PyYAML
 pandas
+numpy
 pyarrow
 duckdb
 psycopg2-binary
@@ -8,3 +9,4 @@ pymongo
 kafka-python
 pyspark
 streamlit
+pytest

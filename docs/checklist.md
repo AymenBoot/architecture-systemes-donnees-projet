@@ -11,7 +11,8 @@ Siraj Eddine Lahriki, Mohammed Ahakam.
 - [ ] 5 · Orchestration et livraison : dépôt, Airflow, dashboard, démo, rapport
 
 ## Jalons
-- [ ] J1 : fiche envoyée, dépôt Git, docker-compose lancé chez les 5 membres
+- [x] J1 (code) : dépôt Git + structure + docker-compose (lancement chez les 5 membres à confirmer)
+- [ ] J1 : fiche envoyée à l'enseignant
 - [ ] J2 : archive collectée, stations générées, premier message Kafka, rs0 démarré
 - [ ] J4 : données en bases, 5 requêtes SQL + 5 MongoDB
 - [ ] J5 : panne MongoDB documentée (3 captures)
