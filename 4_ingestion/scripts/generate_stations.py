@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from meteo_common import ROOT, THRESHOLDS, VARIABLES, load_cities
+from meteo_common import ROOT, THRESHOLDS, VARIABLES, load_cities, reference_period
 
 SEED = 42
 NOISE = {"temperature": 0.4, "humidite": 2.0, "precipitation": 0.1, "vent": 1.5}
@@ -56,6 +56,13 @@ def city_long_frame(city, archive_dir, days=None):
     hourly = json.loads(path.read_text(encoding="utf-8"))["hourly"]
     df = pd.DataFrame(hourly)
     df["time"] = pd.to_datetime(df["time"], utc=True)
+    if not days:
+        # Default = fixed reference period (config/project.yaml), even if a
+        # wider archive was collected. --days keeps the quick-test behaviour.
+        start, end = reference_period()
+        df = df[(df["time"] >= pd.Timestamp(start, tz="UTC"))
+                & (df["time"] < pd.Timestamp(end, tz="UTC")
+                   + pd.Timedelta(days=1))]
     if days:
         df = df[df["time"] < df["time"].min() + pd.Timedelta(days=days)]
     frames = []

@@ -4,18 +4,18 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Veille Météo Maroc — Data Platform</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Bibliothèques vendorisées localement (voir vendor/VERSIONS.md) :
+     aucun CDN requis. Seules les tuiles OpenStreetMap demandent internet. -->
+<link rel="stylesheet" href="/static/vendor/leaflet.css"/>
+<script src="/static/vendor/react.production.min.js"></script>
+<script src="/static/vendor/react-dom.production.min.js"></script>
+<script src="/static/vendor/babel.min.js"></script>
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/vendor/leaflet.js"></script>
 <style>
 :root{--bg:#f4f6f8;--panel:#fff;--ink:#17202b;--muted:#687482;--faint:#98a2ae;--line:#e3e8ee;--line2:#edf1f5;
 --accent:#2563eb;--accent-soft:#eaf1fe;--green:#0e9f6e;--amber:#d97706;--red:#dc2626;--sidebar:#111a26;--sidebar2:#1a2636;--radius:10px}
-*{box-sizing:border-box}html,body{margin:0}body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:13.5px;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}html,body{margin:0}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:13.5px;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
 button,select{font:inherit}button{cursor:pointer}
 .shell{display:grid;grid-template-columns:228px minmax(0,1fr);min-height:100vh}
 /* ---------- Sidebar ---------- */
@@ -28,10 +28,10 @@ button,select{font:inherit}button{cursor:pointer}
 .nav-item{white-space:nowrap;display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;color:#b8c6d6;padding:8px 9px;border-radius:8px;font-size:13px;font-weight:500}
 .nav-item svg{flex:none;opacity:.85}.nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
 .nav-item.on{background:rgba(37,99,235,.22);color:#fff;box-shadow:inset 2px 0 0 #3b82f6}
-.nav-item .tag{margin-left:auto;font-size:10px;font-family:"JetBrains Mono",monospace;color:#7d93ab;background:rgba(255,255,255,.06);padding:1px 6px;border-radius:99px}
+.nav-item .tag{margin-left:auto;font-size:10px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:#7d93ab;background:rgba(255,255,255,.06);padding:1px 6px;border-radius:99px}
 .nav-item.on .tag{color:#bfdbfe}
 .side-foot{margin-top:auto;padding:14px 16px;border-top:1px solid rgba(255,255,255,.07);font-size:11.5px;color:#8496ab;line-height:1.55}
-.side-foot .mono{font-family:"JetBrains Mono",monospace;font-size:11px;color:#a9bccd}
+.side-foot .mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;color:#a9bccd}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:6px;box-shadow:0 0 0 3px rgba(14,159,110,.18)}
 /* ---------- Main ---------- */
 .main{min-width:0;display:flex;flex-direction:column}
@@ -49,7 +49,7 @@ select{background:#fff;border:1px solid #d5dde6;border-radius:8px;padding:7px 10
 .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #d5dde6;background:#fff;color:var(--muted);border-radius:99px;padding:4.5px 11px;font-size:12.5px;font-weight:550}
 .chip i{width:7px;height:7px;border-radius:50%;background:#cbd5e1;display:inline-block}
 .chip.on{color:var(--ink);border-color:#b9c6d4;background:#f8fafc}
-.meta-line{margin-left:auto;font-size:12px;color:var(--faint);font-family:"JetBrains Mono",monospace;white-space:nowrap}
+.meta-line{margin-left:auto;font-size:12px;color:var(--faint);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;white-space:nowrap}
 /* KPI */
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px 12px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
@@ -65,7 +65,7 @@ select{background:#fff;border:1px solid #d5dde6;border-radius:8px;padding:7px 10
 .panel-head{display:flex;align-items:baseline;gap:10px;padding:13px 16px 4px}
 .panel-head h2{font-size:13.5px;font-weight:650;margin:0}
 .panel-head .hint{font-size:12px;color:var(--faint)}
-.panel-head .right{margin-left:auto;font-size:11.5px;color:var(--faint);font-family:"JetBrains Mono",monospace;white-space:nowrap}
+.panel-head .right{margin-left:auto;font-size:11.5px;color:var(--faint);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;white-space:nowrap}
 .panel-body{padding:8px 16px 14px}
 .chartbox{height:318px;position:relative}
 #map{height:318px;width:100%;background:#e8eef2}
@@ -74,15 +74,15 @@ select{background:#fff;border:1px solid #d5dde6;border-radius:8px;padding:7px 10
 .rank-row{display:grid;grid-template-columns:14px 1fr auto;gap:8px;align-items:center;padding:5.5px 0;border-top:1px solid var(--line2);font-size:12.5px}
 .rank-row:first-child{border-top:0}.rank-row .bar{grid-column:2/4;height:4px;background:var(--line2);border-radius:99px;overflow:hidden}
 .rank-row .bar i{display:block;height:100%;border-radius:99px}
-.rank-v{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--muted)}
+.rank-v{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:var(--muted)}
 table{width:100%;border-collapse:collapse;font-size:12.5px}
 th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:650;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);background:#fbfcfd;white-space:nowrap}
 td{padding:7px 10px;border-bottom:1px solid var(--line2);white-space:nowrap;color:#2b3644}
 tr:last-child td{border-bottom:0}tbody tr:hover td{background:#f8fafc}
-td.num,th.num{text-align:right;font-family:"JetBrains Mono",monospace;font-size:12px}
+td.num,th.num{text-align:right;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}
 .pill{display:inline-block;border-radius:99px;padding:1.5px 9px;font-size:11px;font-weight:650;text-transform:capitalize}
 .pill.jaune{background:#fef3c7;color:#92400e}.pill.orange{background:#ffedd5;color:#9a3412}.pill.rouge{background:#fee2e2;color:#991b1b}
-.small{color:var(--muted);font-size:12.5px;line-height:1.6}code{font-family:"JetBrains Mono",monospace;font-size:11.5px;background:#eef2f6;border-radius:5px;padding:1px 5px;color:#334155}
+.small{color:var(--muted);font-size:12.5px;line-height:1.6}code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;background:#eef2f6;border-radius:5px;padding:1px 5px;color:#334155}
 .empty{padding:34px 20px;text-align:center;color:var(--muted)}
 .skel{height:92px;border-radius:var(--radius);background:linear-gradient(100deg,#e9edf2 40%,#f5f7fa 50%,#e9edf2 60%);background-size:200% 100%;animation:sh 1.3s infinite}
 @keyframes sh{to{background-position:-200% 0}}
@@ -136,7 +136,7 @@ function LineChart({series,cities,thresholds,unit,monthly}){
     chart.current=new Chart(ref.current,{type:"line",
       data:{labels:labels.map(t=>new Date(t).toLocaleString("fr-FR",monthly?{month:"short",year:"2-digit"}:{day:"2-digit",month:"short",hour:"2-digit"})),datasets},
       options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
-        plugins:{legend:{position:"bottom",labels:{color:"#687482",boxWidth:14,boxHeight:2,font:{size:11,family:"Inter"},padding:12}},
+        plugins:{legend:{position:"bottom",labels:{color:"#687482",boxWidth:14,boxHeight:2,font:{size:11},padding:12}},
           tooltip:{backgroundColor:"#17202b",titleFont:{size:12},bodyFont:{size:12},padding:10,cornerRadius:8}},
         scales:{x:{ticks:{color:"#98a2ae",maxTicksLimit:9,font:{size:11}},grid:{display:false},border:{color:"#e3e8ee"}},
                 y:{ticks:{color:"#98a2ae",font:{size:11}},grid:{color:"#edf1f5"},border:{display:false},
@@ -151,8 +151,11 @@ function CityMap({latest,citiesMeta,unit,cityColor}){
   useEffect(()=>{
     if(!ref.current||typeof L==="undefined")return;
     if(!map.current){map.current=L.map(ref.current,{scrollWheelZoom:false,zoomSnap:.25}).fitBounds([[27.6,-10.6],[36.1,-0.9]],{padding:[6,6]});
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-        {attribution:"© OpenStreetMap contributors",maxZoom:12}).addTo(map.current);}
+      const tiles=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {attribution:"© OpenStreetMap contributors",maxZoom:12});
+      tiles.on("tileerror",()=>{const el=document.getElementById("tile-fallback");
+        if(el)el.style.display="block";});
+      tiles.addTo(map.current);}
     if(layer.current)layer.current.remove();
     layer.current=L.layerGroup().addTo(map.current);
     const vals=latest.map(r=>Number(r.moyenne)),min=Math.min(...vals),max=Math.max(...vals);
@@ -164,7 +167,9 @@ function CityMap({latest,citiesMeta,unit,cityColor}){
         .bindPopup("<b>"+r.ville+"</b><br/>"+fmt(r.moyenne,2)+" "+unit+"<br/>"+dt(r.window_start)+" UTC");});
     setTimeout(()=>map.current&&map.current.invalidateSize(),60);
   },[latest,citiesMeta,unit]);
-  return <div id="map" ref={ref}></div>;
+  return <div style={{position:"relative"}}><div id="map" ref={ref}></div>
+    <div id="tile-fallback" style={{display:"none",position:"absolute",left:8,bottom:24,zIndex:600,background:"#fff",border:"1px solid #e3e8ee",borderRadius:8,padding:"6px 10px",fontSize:12,color:"#687482"}}>
+      Fond de carte indisponible hors ligne : les cercles et le classement restent valides. Plan B : captures/vidéo de démo.</div></div>;
 }
 
 function Kpi({icon,tint,label,value,unit,note}){
@@ -176,13 +181,15 @@ function App(){
   const [meta,setMeta]=useState(null),[variable,setVariable]=useState("temperature");
   const [dash,setDash]=useState(null),[alerts,setAlerts]=useState([]),[health,setHealth]=useState(null);
   const [history,setHistory]=useState(null),[tab,setTab]=useState(0),[sel,setSel]=useState(null),[err,setErr]=useState("");
+  const [mongo,setMongo]=useState(null);
   useEffect(()=>{fetch("/api/meta").then(r=>r.json()).then(m=>{setMeta(m);setSel(m.cities.map(c=>c.nom));}).catch(e=>setErr(String(e)));},[]);
   useEffect(()=>{if(!meta)return;
     fetch("/api/dashboard?variable="+variable).then(r=>r.json()).then(setDash).catch(e=>setErr(String(e)));
     fetch("/api/history?variable="+variable).then(r=>r.json()).then(setHistory).catch(()=>{});
   },[meta,variable]);
   useEffect(()=>{fetch("/api/alerts").then(r=>r.json()).then(d=>setAlerts(d.alertes||[])).catch(()=>{});
-    fetch("/api/health").then(r=>r.json()).then(setHealth).catch(()=>{});},[]);
+    fetch("/api/health").then(r=>r.json()).then(setHealth).catch(()=>{});
+    fetch("/api/mongo-summary").then(r=>r.json()).then(setMongo).catch(()=>setMongo({available:false}));},[]);
 
   const nav=[["Veille temps réel","K1",I.activity],["Alertes MongoDB","K2–K3",I.bell],
              ["Santé pipeline","K4–K6",I.heart],["Historique 12 mois","Lake",I.db]];
@@ -249,7 +256,7 @@ function App(){
         value={fmt(k.rejection_rate_pct,2)} unit="%" note={int(k.nb_rejetees)+" / "+int(k.nb_lues)+" messages"}/>
       <Kpi icon={I.clock} tint={["#f0eafd","#7c5cd6"]} label="Latence dernier lot · K5"
         value={k.latency_last_batch_s==null?"—":fmt(k.latency_last_batch_s,2)} unit={k.latency_last_batch_s==null?"":"s"}
-        note={<span>Cible ≤ 30 s · <span className="warn">replay inclus</span></span>}/>
+        note={<span>Cible ≤ 30 s · p95 {k.latency_p95_last_batch_s==null?"à remesurer":fmt(k.latency_p95_last_batch_s,2)+" s"}</span>}/>
     </section>
 
     {tab===0&&(!dash.series.length
@@ -293,7 +300,9 @@ function App(){
         <span className="hint">{shownAlerts.length} alertes · villes sélectionnées</span>
         <span className="right">K2–K3 · MongoDB rs0</span></div>
       <div className="panel-body" style={{paddingBottom:4}}>
-        <p className="small" style={{margin:0}}>Collections <code>stations_meta</code> et <code>alertes_log</code> · requêtes Q1–Q5 dans <code>3_distribution/queries_mongo.py</code>.</p></div>
+        <p className="small" style={{margin:0}}>{mongo?.available
+          ?<span>Lecture réelle MongoDB rs0 : <code>stations_meta</code> {int(mongo.stations_meta)} documents · <code>alertes_log</code> {int(mongo.alertes_log)} documents. Tableau ci-dessous : vue publiée PostgreSQL <code>mart.v_alertes</code>.</span>
+          :<span>MongoDB rs0 injoignable pour le résumé ; tableau ci-dessous : vue publiée PostgreSQL <code>mart.v_alertes</code>. Requêtes Q1–Q5 dans <code>3_distribution/queries_mongo.py</code>.</span>}</p></div>
       <div style={{overflowX:"auto",maxHeight:560,overflowY:"auto"}}><table>
         <thead><tr><th>Ville</th><th>Station</th><th>Variable</th><th>Niveau</th><th className="num">Valeur</th><th>Déclenchée à (UTC)</th></tr></thead>
         <tbody>{shownAlerts.slice(0,150).map((a,i)=><tr key={i}><td>{a.ville}</td><td>{a.station_id}</td><td>{a.variable}</td>
@@ -317,10 +326,10 @@ function App(){
           <span className="hint">métriques par micro-batch</span><span className="right">mart.pipeline_metrics</span></div>
         {health?.metrics?.length
           ?<div style={{overflowX:"auto"}}><table>
-            <thead><tr><th>Query</th><th className="num">Batch</th><th>Traité à (UTC)</th><th className="num">Lues</th><th className="num">Valides</th><th className="num">Rejetées</th><th className="num">Latence moy. (s)</th></tr></thead>
+            <thead><tr><th>Query</th><th className="num">Batch</th><th>Traité à (UTC)</th><th className="num">Lues</th><th className="num">Valides</th><th className="num">Rejetées</th><th className="num">Latence moy. (s)</th><th className="num">Latence p95 (s)</th></tr></thead>
             <tbody>{health.metrics.map((m,i)=><tr key={i}><td>{m.query_name}</td><td className="num">{m.batch_id}</td>
               <td>{dt(m.processed_at)}</td><td className="num">{int(m.nb_lues)}</td><td className="num">{int(m.nb_valides)}</td>
-              <td className="num">{int(m.nb_rejetees)}</td><td className="num">{fmt(m.latence_moy_s,2)}</td></tr>)}</tbody></table></div>
+              <td className="num">{int(m.nb_rejetees)}</td><td className="num">{fmt(m.latence_moy_s,2)}</td><td className="num">{fmt(m.latence_p95_s,2)}</td></tr>)}</tbody></table></div>
           :<div className="empty">Aucun lot Spark enregistré.</div>}
       </section>
     </React.Fragment>}

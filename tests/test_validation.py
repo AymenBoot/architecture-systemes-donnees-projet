@@ -76,3 +76,22 @@ if __name__ == "__main__":
     test_plausible_ranges(); test_alert_levels(); test_validate_event_reasons()
     test_generation_and_curation_counts()
     print("all tests passed")
+
+
+def test_reference_period_is_fixed():
+    from meteo_common import reference_period
+    assert reference_period() == ("2025-12-07", "2026-12-06")
+
+
+def test_producer_emitted_at_stamped_at_send():
+    # iter_events must not stamp emitted_at from historical event_ts;
+    # main() stamps the real send instant just before producer.send().
+    import pandas as pd
+    from producer_replay import iter_events
+    df = pd.DataFrame([{
+        "event_id": "TET-S01:temperature:2025-12-07T00:00:00Z",
+        "station_id": "TET-S01", "variable": "temperature", "valeur": 15.0,
+        "unite": "°C", "event_ts": pd.Timestamp("2025-12-07", tz="UTC")}])
+    ev = next(iter_events(df))
+    assert ev["emitted_at"] is None
+    assert ev["event_ts"] == "2025-12-07T00:00:00Z"

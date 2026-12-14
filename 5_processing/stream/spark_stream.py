@@ -6,7 +6,8 @@ watermark 3h on event_ts, dedup on (event_id, event_ts), validates
   - valid rows appended to curated Parquet, rejected rows with reason
   - hourly aggregates per city/variable upserted into mart
   - alerts upserted into PostgreSQL + MongoDB (majority)
-  - batch metrics (read/valid/rejected/latency) into pipeline_metrics
+  - batch metrics (read after dedup/valid/rejected/latency mean+p95)
+    into pipeline_metrics; trigger 10 s, checkpoint meteo-stream
 
 IMPORTANT: the Kafka connector package must match the installed
 Spark and Scala versions, e.g. for Spark 3.5 / Scala 2.12:
@@ -20,7 +21,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "4_ingestion" / "scripts"))
-from meteo_common import VARIABLES, alert_level, load_cities  # noqa: E402
+from meteo_common import VARIABLES, alert_level, load_cities, load_dotenv  # noqa: E402
+
+load_dotenv()
 
 SCHEMA = ("event_id STRING, station_id STRING, variable STRING, "
           "valeur DOUBLE, unite STRING, event_ts STRING, "
@@ -29,15 +32,18 @@ SCHEMA = ("event_id STRING, station_id STRING, variable STRING, "
 
 def pg_connect():
     import psycopg2
+    # Explicit PG* variables win over DATABASE_URL: inside Docker,
+    # PGHOST=postgres/PGPORT=5432 must override a local DATABASE_URL
+    # (localhost:5434) loaded from .env.
     url = os.environ.get("DATABASE_URL")
-    if url:
+    if url and "PGHOST" not in os.environ:
         return psycopg2.connect(url)
     return psycopg2.connect(
         host=os.environ.get("PGHOST", "localhost"),
         port=os.environ.get("PGPORT", "5434"),
         dbname=os.environ.get("PGDATABASE", "projet_bakkour"),
         user=os.environ.get("PGUSER", "postgres"),
-        password=os.environ.get("PGPASSWORD", "change_me"))
+        password=os.environ["PGPASSWORD"])  # required, no hardcoded default
 
 
 def main():
@@ -106,10 +112,14 @@ def main():
         if len(rejected):
             rejected.to_parquet(rejected_dir / f"batch_{batch_id}.parquet",
                                 index=False)
-        latency = None
+        # Latency = processed_at (now, batch start) - emitted_at (real
+        # producer send time). Report mean AND p95 per micro-batch.
+        latency = latency_p95 = None
         if len(valid):
-            latency = float((now - pd.to_datetime(
-                valid["emitted_at"], utc=True)).dt.total_seconds().mean())
+            secs = (now - pd.to_datetime(
+                valid["emitted_at"], utc=True)).dt.total_seconds()
+            latency = float(secs.mean())
+            latency_p95 = float(secs.quantile(0.95))
         conn = pg_connect()
         with conn, conn.cursor() as cur:
             if len(valid):
@@ -181,14 +191,22 @@ def main():
                                          for d in mongo_docs])
                     except Exception as exc:  # Mongo down: keep streaming
                         print(f"[warn] mongo alert write failed: {exc}")
+            # Additive migration: safe on an existing database, old rows
+            # keep latence_p95_s = NULL (not measured at the time).
+            cur.execute("ALTER TABLE mart.pipeline_metrics "
+                        "ADD COLUMN IF NOT EXISTS latence_p95_s NUMERIC(8,2)")
             execute_values(cur, """
-                INSERT INTO mart.pipeline_metrics VALUES %s
+                INSERT INTO mart.pipeline_metrics
+                    (query_name, batch_id, processed_at, nb_lues, nb_valides,
+                     nb_rejetees, latence_moy_s, latence_p95_s) VALUES %s
                 ON CONFLICT (query_name, batch_id) DO NOTHING""",
                 [("meteo-stream", int(batch_id), now, int(len(pdf)),
                   int(len(valid)), int(len(rejected)),
-                  None if latency is None else round(latency, 2))])
+                  None if latency is None else round(latency, 2),
+                  None if latency_p95 is None else round(latency_p95, 2))])
         print(f"batch={batch_id} read={len(pdf)} valid={len(valid)} "
-              f"rejected={len(rejected)} latency_s={latency}")
+              f"rejected={len(rejected)} latency_mean_s={latency} "
+              f"latency_p95_s={latency_p95}")
 
     query = (checked.writeStream.outputMode("append")
              .foreachBatch(process_batch)

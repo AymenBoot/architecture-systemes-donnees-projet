@@ -8,23 +8,21 @@ import argparse
 import json
 import sys
 import time
-from datetime import date, timedelta
 from pathlib import Path
 
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from meteo_common import ROOT, VARIABLES, load_cities
+from meteo_common import ROOT, VARIABLES, load_cities, reference_period
 
 API = "https://archive-api.open-meteo.com/v1/archive"
 HOURLY = ",".join(v[0] for v in VARIABLES.values())
 
 
 def default_range():
-    # Archive lags a few days; stay safely behind it. 12 months window.
-    end = date.today() - timedelta(days=7)
-    start = end - timedelta(days=364)
-    return start.isoformat(), end.isoformat()
+    # Fixed reference period from config/project.yaml so reruns reproduce
+    # the published counts. Override with --start/--end for another window.
+    return reference_period()
 
 
 def fetch_city(city, start, end, timeout=60):

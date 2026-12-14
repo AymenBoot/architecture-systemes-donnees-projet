@@ -3,7 +3,7 @@
 Order: schemas -> ville -> station -> type_mesure -> seuil -> mesure
 -> alerte -> dimensions -> fact -> mart aggregates -> rejection stats.
 Connection from env: DATABASE_URL or PGHOST/PGPORT/PGDATABASE/PGUSER/
-PGPASSWORD (defaults match docker-compose: localhost:5434).
+PGPASSWORD (required, from .env; host/port default to localhost:5434).
 Idempotent: rerunning gives the same counts.
 """
 import argparse
@@ -16,7 +16,9 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]
                        / "4_ingestion" / "scripts"))
-from meteo_common import ROOT, alert_level, load_cities  # noqa: E402
+from meteo_common import ROOT, alert_level, load_cities, load_dotenv  # noqa: E402
+
+load_dotenv()
 
 
 def connect():
@@ -29,7 +31,7 @@ def connect():
         port=os.environ.get("PGPORT", "5434"),
         dbname=os.environ.get("PGDATABASE", "projet_bakkour"),
         user=os.environ.get("PGUSER", "postgres"),
-        password=os.environ.get("PGPASSWORD", "change_me"))
+        password=os.environ["PGPASSWORD"])  # required: set it in .env
 
 
 def apply_schemas(cur, sql_dir):

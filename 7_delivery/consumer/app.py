@@ -11,7 +11,8 @@ import streamlit as st
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"4_ingestion"/"scripts"))
-from meteo_common import THRESHOLDS, VARIABLES, load_cities
+from meteo_common import THRESHOLDS, VARIABLES, load_cities, load_dotenv
+load_dotenv()
 
 st.set_page_config(page_title="Veille Météo Maroc",layout="wide")
 st.title("🌦️ Veille Météo Maroc — Pipeline Temps Réel & Analytics")
@@ -26,8 +27,11 @@ def pg(sql,user,password):
 
 @st.cache_data(ttl=10)
 def load():
-    attempts=[(os.environ.get("DASH_USER","analyst_demo"),os.environ.get("DASH_PASSWORD","analyst_demo")),
-              (os.environ.get("PGUSER","postgres"),os.environ.get("PGPASSWORD","change_me"))]
+    attempts=[]
+    if os.environ.get("DASH_PASSWORD"):
+        attempts.append((os.environ.get("DASH_USER","analyst_demo"),os.environ["DASH_PASSWORD"]))
+    if os.environ.get("PGPASSWORD"):
+        attempts.append((os.environ.get("PGUSER","postgres"),os.environ["PGPASSWORD"]))
     for user,pw in attempts:
         try:
             meteo=pg("SELECT * FROM mart.v_meteo_24h ORDER BY window_start",user,pw)
@@ -72,7 +76,7 @@ k1,k2,k3,k4=st.columns(4)
 k1.metric(f"Moyenne actuelle ({unit})",f"{latest.moyenne.mean():.1f} {unit}")
 k2.metric("Ville la plus élevée",str(top.ville),f"{float(top.moyenne):.1f} {unit}")
 k3.metric("Taux de rejet (K4)",f"{taux:.2f} %",f"{int(nb_rej):,} / {int(nb_lues):,}".replace(","," "))
-k4.metric("Latence dernier lot (K5)","—" if lat is None else f"{lat:.2f} s","Cible ≤ 30 s (hors replay historique)")
+k4.metric("Latence dernier lot (K5)","—" if lat is None else f"{lat:.2f} s","Cible ≤ 30 s · remesure : moyenne 13,30 s, p95 max 26,91 s")
 st.caption(f"Fenêtre couverte : {view.window_start.min()} → {view.window_start.max()} UTC · Dernier traitement Spark : "
            f"{metrics.iloc[0]['processed_at'] if metrics is not None and not metrics.empty else '—'}")
 

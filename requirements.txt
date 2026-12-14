@@ -1,12 +1,18 @@
-requests
-PyYAML
-pandas
-numpy
-pyarrow
-duckdb
-psycopg2-binary
-pymongo
-kafka-python
-pyspark
-streamlit
-pytest
+# Dépendances directes, plages compatibles Python 3.12.
+# Versions exactes testées : voir requirements.lock.txt.
+requests>=2.32,<3
+PyYAML>=6.0,<7
+pandas>=2.2,<4
+numpy>=1.26,<3
+pyarrow>=17,<27
+duckdb>=1.1,<3
+psycopg2-binary>=2.9,<3
+pymongo>=4.8,<5
+kafka-python>=2.0,<4
+# Spark de démonstration tourne via l'image Docker apache/spark:3.5.3 ;
+# pyspark pip n'est nécessaire que pour un lancement local avec Java 17.
+pyspark>=3.5,<3.6
+streamlit>=1.40,<2
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+pytest>=8,<10

@@ -4,7 +4,8 @@ Key = station_id (order preserved per station). --speed N means one
 simulated hour is emitted every N seconds. --defects re-injects a
 small share of faulty events (source=injected) for the demo scene 2.
 Event schema: event_id, station_id, variable, valeur, unite,
-event_ts, emitted_at, source. All timestamps UTC ISO-8601.
+event_ts (historical measurement time), emitted_at (real wall-clock
+send time, stamped just before producer.send), source. UTC ISO-8601.
 """
 import argparse
 import json
@@ -30,8 +31,9 @@ def iter_events(df, defects=0.0, seed=42):
             "valeur": None if pd.isna(r.valeur) else float(r.valeur),
             "unite": r.unite,
             "event_ts": pd.Timestamp(r.event_ts).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "emitted_at": datetime.now(timezone.utc).strftime(
-                "%Y-%m-%dT%H:%M:%SZ"),
+            # Placeholder only: main() overwrites emitted_at at the real
+            # send instant (after any pacing sleep), see below.
+            "emitted_at": None,
             "source": "replay"}
         if defects and rng.random() < defects:
             kind = rng.choice(["out_of_range", "unknown_station", "late"])
@@ -92,6 +94,12 @@ def main():
         if current_hour is not None and hour != current_hour and args.speed:
             time.sleep(args.speed)
         current_hour = hour
+        # Latency contract: emitted_at = wall-clock instant just before
+        # producer.send(), NEVER the historical event_ts and never a
+        # timestamp taken before the pacing sleep. Spark computes
+        # latency = processed_at - emitted_at.
+        ev["emitted_at"] = datetime.now(timezone.utc).isoformat(
+            timespec="microseconds").replace("+00:00", "Z")
         if producer:
             producer.send(args.topic, key=ev["station_id"], value=ev)
         else:

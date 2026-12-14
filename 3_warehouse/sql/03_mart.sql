@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS mart.pipeline_metrics (
     nb_valides    INTEGER NOT NULL,
     nb_rejetees   INTEGER NOT NULL,
     latence_moy_s NUMERIC(8,2),
+    latence_p95_s NUMERIC(8,2),
     PRIMARY KEY (query_name, batch_id)
 );
 CREATE TABLE IF NOT EXISTS mart.rejets_station_jour (
@@ -54,4 +55,11 @@ SELECT
     (SELECT COALESCE(SUM(nb_rejetees),0) FROM mart.rejets_station_jour) AS nb_rejetees,
     (SELECT COALESCE(SUM(nb_lues),0)     FROM mart.rejets_station_jour) AS nb_lues,
     (SELECT AVG(latence_moy_s) FROM mart.pipeline_metrics)              AS latence_moy_s,
+    (SELECT latence_p95_s FROM mart.pipeline_metrics
+      WHERE latence_p95_s IS NOT NULL
+      ORDER BY processed_at DESC LIMIT 1)                               AS latence_p95_s,
     (SELECT MAX(processed_at)  FROM mart.meteo_ville_heure)             AS derniere_maj;
+
+-- Migration additive pour une base deja creee sans latence_p95_s.
+ALTER TABLE mart.pipeline_metrics
+    ADD COLUMN IF NOT EXISTS latence_p95_s NUMERIC(8,2);

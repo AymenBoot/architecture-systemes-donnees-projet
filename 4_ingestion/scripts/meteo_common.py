@@ -3,6 +3,7 @@
 Single source of truth for variables, plausible ranges and alert
 thresholds, used by generation, curation, streaming and tests.
 """
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -73,3 +74,35 @@ def validate_event(row, known_stations=None):
         if late_h > LATE_LIMIT_HOURS:
             return "late_event"
     return None
+
+
+def load_project(path=None):
+    """Return config/project.yaml as a dict (fixed reference period)."""
+    import yaml
+    p = Path(path) if path else ROOT / "config" / "project.yaml"
+    with open(p, encoding="utf-8") as f:
+        return yaml.safe_load(f) or {}
+
+
+def reference_period():
+    period = load_project().get("project", {}).get("period", {})
+    return str(period["start"]), str(period["end"])
+
+
+def load_dotenv(path=None):
+    """Load ROOT/.env into os.environ without overriding real env vars.
+
+    Deliberately tiny (no python-dotenv dependency): KEY=VALUE lines,
+    comments and blank lines ignored, optional quotes stripped.
+    """
+    p = Path(path) if path else ROOT / ".env"
+    if not p.exists():
+        return
+    for line in p.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key, value = key.strip(), value.strip().strip('"').strip("'")
+        if key:
+            os.environ.setdefault(key, value)

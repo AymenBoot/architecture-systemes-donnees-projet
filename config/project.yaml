@@ -1,0 +1,15 @@
+# Période de référence figée pour reproduire exactement les chiffres du projet.
+# collect_history.py et generate_stations.py lisent ces valeurs par défaut ;
+# les options CLI --start/--end/--days restent prioritaires pour un test.
+project:
+  name: "Real-Time Data Pipeline and Analytics Dashboard"
+  period:
+    start: "2025-12-07"
+    end: "2026-12-06"
+    timezone: "UTC"
+    expected_hours_per_city: 8760
+  streaming:
+    topic: "meteo.measures"
+    trigger_seconds: 10
+    watermark_hours: 3
+    latency_target_seconds: 30

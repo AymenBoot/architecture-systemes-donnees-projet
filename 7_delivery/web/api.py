@@ -1,11 +1,11 @@
 """FastAPI backend for the premium React dashboard (Veille Météo Maroc).
 
-Reads PostgreSQL mart views read-only (analyst_demo / mart_reader),
-falls back to postgres, then to the curated CSV. History comes from
-the Parquet lake via DuckDB. No fabricated data.
+Reads PostgreSQL mart views read-only (analyst_demo / mart_reader,
+password from .env only), MongoDB rs0 summary, and the published
+Parquet dataset via DuckDB for history (see ADR-007). No fabricated data.
 
 Run (from project root, CMD):
-    python -m pip install fastapi uvicorn
+    python -m pip install -r requirements.txt
     python -m uvicorn 7_delivery.web.api:app --port 8000
 Then open http://localhost:8000
 """
@@ -20,7 +20,9 @@ from fastapi.staticfiles import StaticFiles
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "4_ingestion" / "scripts"))
-from meteo_common import THRESHOLDS, VARIABLES, load_cities  # noqa: E402
+from meteo_common import THRESHOLDS, VARIABLES, load_cities, load_dotenv  # noqa: E402
+
+load_dotenv()
 
 FRONTEND = Path(__file__).resolve().parent / "frontend"
 app = FastAPI(title="Veille Météo Maroc — API")
@@ -42,12 +44,18 @@ def rows(cursor):
 def pg_query(sql, params=None):
     """Try analyst_demo (read-only) first, then postgres. Raise if both fail."""
     import psycopg2
-    attempts = [
-        (os.environ.get("DASH_USER", "analyst_demo"),
-         os.environ.get("DASH_PASSWORD", "analyst_demo")),
-        (os.environ.get("PGUSER", "postgres"),
-         os.environ.get("PGPASSWORD", "change_me")),
-    ]
+    # Passwords come from the environment / .env only. No hardcoded
+    # fallback: an account without a configured password is skipped.
+    attempts = []
+    if os.environ.get("DASH_PASSWORD"):
+        attempts.append((os.environ.get("DASH_USER", "analyst_demo"),
+                         os.environ["DASH_PASSWORD"]))
+    if os.environ.get("PGPASSWORD"):
+        attempts.append((os.environ.get("PGUSER", "postgres"),
+                         os.environ["PGPASSWORD"]))
+    if not attempts:
+        raise RuntimeError(
+            "DASH_PASSWORD/PGPASSWORD absents: les definir dans .env")
     last_error = None
     for user, password in attempts:
         try:
@@ -113,7 +121,9 @@ def load_all():
         sante, _ = pg_query("SELECT * FROM mart.v_qualite_pipeline")
         metrics, _ = pg_query(
             "SELECT query_name, batch_id, processed_at, nb_lues, nb_valides, "
-            "nb_rejetees, latence_moy_s FROM mart.pipeline_metrics "
+            "nb_rejetees, latence_moy_s, "
+            "COALESCE(to_jsonb(pipeline_metrics)->>'latence_p95_s', NULL) "
+            "::numeric AS latence_p95_s FROM mart.pipeline_metrics "
             "ORDER BY processed_at DESC LIMIT 20")
         return {"meteo": meteo, "alertes": alertes, "sante": sante,
                 "metrics": metrics,
@@ -166,6 +176,10 @@ def dashboard(variable: str = Query("temperature")):
             "rejection_rate_pct": (100 * nb_rej / nb_lues if nb_lues else 0),
             "nb_rejetees": int(nb_rej), "nb_lues": int(nb_lues),
             "latency_last_batch_s": latency,
+            "latency_p95_last_batch_s": (
+                float(metrics[0]["latence_p95_s"])
+                if metrics and metrics[0].get("latence_p95_s") is not None
+                else None),
             "last_spark_at": metrics[0]["processed_at"] if metrics else None,
         },
     }
@@ -183,6 +197,39 @@ def health():
     return {"source": data["source"],
             "sante": data["sante"][0] if data["sante"] else {},
             "metrics": data["metrics"]}
+
+
+@app.get("/api/mongo-summary")
+def mongo_summary():
+    """Real MongoDB read for the dashboard (stations_meta + alertes_log).
+
+    Graceful fallback: if MongoDB is unreachable, return available=false
+    with the reason instead of failing the whole dashboard. The alerts
+    table itself still comes from the published PostgreSQL mart view.
+    """
+    try:
+        from pymongo import MongoClient
+        uri = os.environ.get(
+            "MONGO_URI",
+            "mongodb://localhost:27018,localhost:27019,27020/?replicaSet=rs0")
+        db = MongoClient(uri, serverSelectionTimeoutMS=2500)["meteo"]
+        stations = db["stations_meta"].count_documents({})
+        alerts_total = db["alertes_log"].count_documents({})
+        by_level = {d["_id"]: d["n"] for d in db["alertes_log"].aggregate(
+            [{"$group": {"_id": "$niveau", "n": {"$sum": 1}}}])}
+        by_city = [{"ville": d["_id"], "n": d["n"]}
+                   for d in db["alertes_log"].aggregate(
+                       [{"$group": {"_id": "$ville", "n": {"$sum": 1}}},
+                        {"$sort": {"n": -1}}])]
+        return {"available": True, "source": "MongoDB rs0 (meteo)",
+                "stations_meta": stations, "alertes_log": alerts_total,
+                "alertes_par_niveau": by_level,
+                "alertes_par_ville": by_city}
+    except Exception as exc:
+        return {"available": False, "source": "MongoDB rs0 injoignable",
+                "error": str(exc)[:300], "stations_meta": None,
+                "alertes_log": None, "alertes_par_niveau": {},
+                "alertes_par_ville": []}
 
 
 @app.get("/api/history")
